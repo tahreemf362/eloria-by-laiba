@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { X, Search } from 'lucide-react';
 import { Product } from '../types';
-import { PRODUCTS } from '../data/products';
+import { PRODUCTS, getStoredProducts } from '../data/products';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -16,13 +16,15 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
 
+  const allProducts = useMemo(() => getStoredProducts(), [isOpen]);
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return PRODUCTS.slice(0, 4);
-    return PRODUCTS.filter((p) =>
+    if (!q) return allProducts.slice(0, 4);
+    return allProducts.filter((p) =>
       `${p.name} ${p.category} ${p.description}`.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, allProducts]);
 
   if (!isOpen) return null;
 
@@ -37,7 +39,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           <div>
             <h2 className="font-serif text-2xl text-[#2a1722]">Search ELORIA</h2>
             <p className="text-sm text-[#78636e] mt-0.5">
-              Find a frock by name, colour or style.
+              Find frocks, skirts, tops, corset sets by colour or style.
             </p>
           </div>
           <button
@@ -53,7 +55,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           <Search size={18} className="text-[#8b3e67]" />
           <input
             type="text"
-            placeholder="Try berry, floral or custom"
+            placeholder="Try black skirt, white, pink, frock, corset..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="h-12 w-full outline-none text-[#2a1722] bg-transparent text-sm"

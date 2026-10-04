@@ -68,7 +68,7 @@ export const DesignYourOwnPage: React.FC = () => {
         `Assalam-o-Alaikum ELORIA by Laiba,\n\nI would like to place a custom frock inquiry (${reqNum}).\n\n• Name: ${form.name}\n• Phone: ${form.phone}\n• Length: ${form.length}\n• Sleeves: ${form.sleeves}\n• Size: ${form.size}\n• Colour: ${form.colour}\n• Notes: ${form.notes || 'None'}\n\nPlease let me know the availability and timeframe.`
       );
 
-      const waUrl = `https://wa.me/?text=${text}`;
+      const waUrl = `https://wa.me/923067854880?text=${text}`;
       setSubmittedRequest({ requestNumber: reqNum, waUrl });
 
       // Automatically open WhatsApp in new tab
@@ -81,7 +81,7 @@ export const DesignYourOwnPage: React.FC = () => {
       );
       setSubmittedRequest({
         requestNumber: fallbackReqNum,
-        waUrl: `https://wa.me/?text=${text}`,
+        waUrl: `https://wa.me/923067854880?text=${text}`,
       });
     } finally {
       setIsSubmitting(false);

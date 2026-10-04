@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SlidersHorizontal, ArrowRight } from 'lucide-react';
 import { Product } from '../types';
-import { PRODUCTS } from '../data/products';
+import { PRODUCTS, getStoredProducts } from '../data/products';
 
 interface FrocksPageProps {
   initialCategory?: string;
@@ -16,39 +16,99 @@ export const FrocksPage: React.FC<FrocksPageProps> = ({
   onSelectProduct,
   onQuickAdd,
 }) => {
+  const [productList, setProductList] = useState<Product[]>(() => getStoredProducts());
+
+  useEffect(() => {
+    const handleUpdate = () => setProductList(getStoredProducts());
+    window.addEventListener('eloria-products-updated', handleUpdate);
+    return () => window.removeEventListener('eloria-products-updated', handleUpdate);
+  }, []);
+
   const [selectedCategory, setSelectedCategory] = useState<string>(
-    initialCategory || 'All frocks'
+    initialCategory || 'All'
   );
+
+  useEffect(() => {
+    if (initialCategory) {
+      setSelectedCategory(initialCategory);
+    }
+  }, [initialCategory]);
   const [sortBy, setSortBy] = useState<'featured' | 'low-high' | 'high-low'>('featured');
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
-  const categories = ['All frocks', 'Everyday', 'Evening', 'Florals', 'Made to order'];
+  const categories = [
+    'All',
+    'Frocks',
+    'Skirts',
+    'Tops',
+    'Skirt Corset 3 Piece',
+    'Eastern Dresses',
+  ];
 
-  const filteredProducts = PRODUCTS.filter((p) => {
-    if (selectedCategory === 'All frocks') return true;
-    if (selectedCategory === 'Everyday') return p.category.toLowerCase().includes('everyday') || p.category.toLowerCase().includes('cotton');
-    if (selectedCategory === 'Evening') return p.category.toLowerCase().includes('evening');
-    if (selectedCategory === 'Florals') return p.category.toLowerCase().includes('floral');
-    if (selectedCategory === 'Made to order') return p.category.toLowerCase().includes('made') || p.category.toLowerCase().includes('custom') || p.badge === 'Made to order';
-    return true;
+  const filteredProducts = productList.filter((p) => {
+    if (selectedCategory === 'All') return true;
+    return p.category.toLowerCase() === selectedCategory.toLowerCase();
   }).sort((a, b) => {
     if (sortBy === 'low-high') return a.price - b.price;
     if (sortBy === 'high-low') return b.price - a.price;
     return 0;
   });
 
+  const getCategoryDetails = () => {
+    switch (selectedCategory) {
+      case 'Skirts':
+        return {
+          subtitle: 'PLEATED & FLARED SKIRTS · RS. 1,500',
+          title: 'Flowing Skirts in Every Hue',
+          desc: 'Available in Black, Pure White, Dusty Rose Pink, Crimson Red, and Mocha Brown. Styled with generous gathers and breezy movement.',
+        };
+      case 'Frocks':
+        return {
+          subtitle: 'SIGNATURE COTTON FROCKS',
+          title: 'Easy to wear. Hard to forget.',
+          desc: 'Soft cotton silhouettes, gathered waists, and relaxed flared skirts crafted for everyday elegance.',
+        };
+      case 'Tops':
+        return {
+          subtitle: 'CHIC BLOUSES & PEPLUM TOPS',
+          title: 'Effortless Tops & Blouses',
+          desc: 'Tailored everyday tops with puff sleeves, gathered waists and breathable pure cotton textiles.',
+        };
+      case 'Skirt Corset 3 Piece':
+        return {
+          subtitle: '3-PIECE FUSION SETS',
+          title: 'Skirt & Corset 3-Piece Atelier',
+          desc: 'Statement corset tops with boning structure paired with voluminous pleated skirts and lightweight dupattas.',
+        };
+      case 'Eastern Dresses':
+        return {
+          subtitle: 'PAKISTANI FORMAL & FESTIVE',
+          title: 'Timeless Eastern Attire',
+          desc: 'Graceful pishwas, raw silk 3-piece formals, and hand-embroidered heritage stitching.',
+        };
+      default:
+        return {
+          subtitle: 'THE ELORIA SHOP',
+          title: 'Explore All Collections',
+          desc: 'Discover our complete range of frocks, skirts, corset 3-piece ensembles, tops, and bespoke Eastern dresses.',
+        };
+    }
+  };
+
+  const currentDetails = getCategoryDetails();
+
   return (
     <div className="bg-[#fcfaf7]">
       {/* Header */}
       <section className="mx-auto max-w-[1440px] px-5 pt-12 pb-8 sm:px-10 lg:pt-16 lg:pb-12 text-center md:text-left">
         <p className="text-xs uppercase tracking-[.25em] text-[#8b3e67]">
-          PRINTED FROCKS
+          {currentDetails.subtitle}
         </p>
         <h1 className="mt-3 font-serif text-4xl sm:text-5xl text-[#2a1722]">
-          Easy to wear. Hard to forget.
+          {currentDetails.title}
         </h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-[#705b66]">
-          Full skirts, soft cotton and the kind of prints that work beyond one occasion.
+          {currentDetails.desc}
         </p>
       </section>
 

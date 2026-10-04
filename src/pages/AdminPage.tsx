@@ -31,8 +31,12 @@ import {
   Laptop,
   AlertCircle,
   Cloud,
+  Camera,
+  Image as ImageIcon,
+  Trash2,
+  HelpCircle,
 } from 'lucide-react';
-import { Order, Customer, CustomRequest, DashboardStats } from '../types';
+import { Order, Customer, CustomRequest, DashboardStats, Product } from '../types';
 import {
   fetchOrdersFromCloud,
   fetchCustomersFromCloud,
@@ -40,6 +44,12 @@ import {
   updateOrderStatusInCloud,
   saveOrderToCloud,
 } from '../services/orderService';
+import {
+  PRODUCTS,
+  getStoredProducts,
+  saveCustomProductImage,
+  resetCustomProductImage,
+} from '../data/products';
 
 interface AdminPageProps {
   navigate: (path: string) => void;
@@ -52,10 +62,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'customers' | 'custom_requests'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'customers' | 'custom_requests' | 'products'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customRequests, setCustomRequests] = useState<CustomRequest[]>([]);
+  const [adminProducts, setAdminProducts] = useState<Product[]>(() => getStoredProducts());
+  const [uploadSuccessMsg, setUploadSuccessMsg] = useState<string | null>(null);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -243,6 +255,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
     }
   }, [isAuthenticated]);
 
+  const formatCustomerWhatsApp = (rawPhone: string): string => {
+    const digits = (rawPhone || '').replace(/[^0-9]/g, '');
+    if (digits.startsWith('0092')) return digits.slice(2);
+    if (digits.startsWith('92')) return digits;
+    if (digits.startsWith('0')) return '92' + digits.slice(1);
+    if (digits.length === 10 && digits.startsWith('3')) return '92' + digits;
+    return digits;
+  };
+
+  const buildConfirmationWhatsAppUrl = (order: Order): string => {
+    const waPhone = formatCustomerWhatsApp(order.customer_phone);
+    const itemsList = (order.items || [])
+      .map((it) => `• ${it.product.name} (Size: ${it.size}) x${it.quantity} — Rs. ${(it.product.price * it.quantity).toLocaleString('en-PK')}`)
+      .join('\n');
+    const msg = `Assalam-o-Alaikum ${order.customer_name}! 🌸\n\nYour Easypaisa payment screenshot has been verified and your ELORIA by Laiba order *${order.order_number}* is officially *ACCEPTED & CONFIRMED*! ✅\n\n*Ordered Items:*\n${itemsList}\n\n*Total Paid (Easypaisa):* Rs. ${order.total_amount.toLocaleString('en-PK')}\n*Delivery Address:* ${order.address}, ${order.city}\n\nYour order is now being prepared for dispatch. Thank you for shopping with ELORIA by Laiba! 💕`;
+    return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const buildRejectionWhatsAppUrl = (order: Order): string => {
+    const waPhone = formatCustomerWhatsApp(order.customer_phone);
+    const msg = `Assalam-o-Alaikum ${order.customer_name},\n\nRegarding your ELORIA by Laiba order *${order.order_number}* (Rs. ${order.total_amount.toLocaleString('en-PK')}): Unfortunately, your order has been *Rejected* because we could not verify your Easypaisa payment screenshot.\n\nIf you have completed the payment on Easypaisa (03067854880), please reply with your valid transaction screenshot so we can review it again.`;
+    return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+  };
+
   const handleUpdateOrderStatus = async (id: string, newStatus: string) => {
     try {
       // Update in Cloud Firestore
@@ -254,12 +290,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
         body: JSON.stringify({ status: newStatus }),
       }).catch(() => {});
 
-      setOrders((prev) =>
-        prev.map((o) => (o.id === id ? { ...o, status: newStatus } : o))
-      );
+      setOrders((prev) => {
+        const updated = prev.map((o) => (o.id === id ? { ...o, status: newStatus } : o));
+        try {
+          localStorage.setItem('eloria_local_orders', JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
     } catch (err) {
       console.error('Failed to update status:', err);
     }
+  };
+
+  const handleAcceptOrder = async (order: Order) => {
+    await handleUpdateOrderStatus(order.id, 'Accepted');
+    setSyncNotice(`✅ Order ${order.order_number} ACCEPTED! Sending Order Confirmation message to ${order.customer_name}'s WhatsApp (${order.customer_phone})...`);
+    const waUrl = buildConfirmationWhatsAppUrl(order);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleRejectOrder = async (order: Order) => {
+    await handleUpdateOrderStatus(order.id, 'Rejected');
+    setSyncNotice(`❌ Order ${order.order_number} marked as REJECTED in the database.`);
   };
 
   const handleUpdateCustomStatus = async (id: string, newStatus: string) => {
@@ -275,6 +327,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
     } catch (err) {
       console.error('Failed to update status:', err);
     }
+  };
+
+  const handleProductPhotoUpload = (productId: number, file: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target?.result as string;
+      if (base64) {
+        saveCustomProductImage(productId, base64);
+        setAdminProducts(getStoredProducts());
+        setUploadSuccessMsg(`Real photo saved! It is now live across your store.`);
+        setTimeout(() => setUploadSuccessMsg(null), 4000);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleResetProductPhoto = (productId: number) => {
+    resetCustomProductImage(productId);
+    setAdminProducts(getStoredProducts());
+    setUploadSuccessMsg(`Photo restored to default.`);
+    setTimeout(() => setUploadSuccessMsg(null), 3000);
   };
 
   const exportOrdersCSV = () => {
@@ -659,6 +733,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
             >
               Custom Stitching Requests ({customRequests.length})
             </button>
+            <button
+              onClick={() => setActiveTab('products')}
+              className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition flex items-center gap-1.5 ${
+                activeTab === 'products'
+                  ? 'bg-[#3f1731] text-white shadow-xs'
+                  : 'bg-[#f7eef1]/60 text-[#705b66] hover:bg-[#f7eef1]'
+              }`}
+            >
+              <Camera size={15} /> Upload Real Photos ({adminProducts.length})
+            </button>
           </div>
 
           <div className="flex items-center gap-3">
@@ -681,6 +765,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
               >
                 <option value="All">All Statuses</option>
                 <option value="Pending">Pending</option>
+                <option value="Accepted">Accepted</option>
+                <option value="Rejected">Rejected</option>
                 <option value="Confirmed">Confirmed</option>
                 <option value="In Stitching">In Stitching</option>
                 <option value="Dispatched">Dispatched</option>
@@ -724,7 +810,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                             </span>
                             <span
                               className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                order.status === 'Delivered'
+                                order.status === 'Delivered' || order.status === 'Accepted'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : order.status === 'Dispatched'
                                   ? 'bg-blue-100 text-blue-800'
@@ -732,7 +818,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                                   ? 'bg-purple-100 text-purple-800'
                                   : order.status === 'Confirmed'
                                   ? 'bg-amber-100 text-amber-800'
-                                  : order.status === 'Cancelled'
+                                  : order.status === 'Cancelled' || order.status === 'Rejected'
                                   ? 'bg-rose-100 text-rose-800'
                                   : 'bg-yellow-100 text-yellow-800'
                               }`}
@@ -774,13 +860,42 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                             </strong>
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleAcceptOrder(order)}
+                              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-xs"
+                              title="Accept order and send WhatsApp confirmation to customer"
+                            >
+                              <Check size={14} /> Accept Order
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleRejectOrder(order)}
+                              className="inline-flex items-center gap-1 rounded bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition shadow-xs"
+                              title="Reject order in database"
+                            >
+                              Reject
+                            </button>
+
                             <select
                               value={order.status}
-                              onChange={(e) => handleUpdateOrderStatus(order.id, e.target.value)}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === 'Accepted') {
+                                  handleAcceptOrder(order);
+                                } else if (val === 'Rejected') {
+                                  handleRejectOrder(order);
+                                } else {
+                                  handleUpdateOrderStatus(order.id, val);
+                                }
+                              }}
                               className="rounded border border-[#3f1731]/20 bg-white px-3 py-2 text-xs font-semibold text-[#2a1722] outline-none shadow-xs"
                             >
                               <option value="Pending">Pending</option>
+                              <option value="Accepted">Accepted</option>
+                              <option value="Rejected">Rejected</option>
                               <option value="Confirmed">Confirmed</option>
                               <option value="In Stitching">In Stitching</option>
                               <option value="Dispatched">Dispatched</option>
@@ -906,14 +1021,31 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                                 </div>
                               </div>
 
-                              <div className="flex gap-2">
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleAcceptOrder(order)}
+                                  className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-xs"
+                                >
+                                  <Check size={14} /> Accept &amp; Send Order Confirmed on WhatsApp
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleRejectOrder(order);
+                                    window.open(buildRejectionWhatsAppUrl(order), '_blank', 'noopener,noreferrer');
+                                  }}
+                                  className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition shadow-xs"
+                                >
+                                  Reject &amp; Notify Customer
+                                </button>
                                 <a
-                                  href={`https://wa.me/${order.customer_phone.replace(/[^0-9]/g, '')}?text=Assalam-o-Alaikum%20${encodeURIComponent(order.customer_name)}%2C%20regarding%20your%20ELORIA%20order%20${order.order_number}...`}
+                                  href={buildConfirmationWhatsAppUrl(order)}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1EBE5D] transition"
                                 >
-                                  WhatsApp Customer
+                                  WhatsApp Customer ({order.customer_phone})
                                 </a>
                               </div>
                             </div>
@@ -1063,6 +1195,134 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                   </div>
                 ))
               )}
+            </div>
+          )}
+
+          {/* TAB 4: PRODUCT PHOTOS & CATALOG */}
+          {activeTab === 'products' && (
+            <div className="p-4 sm:p-6 space-y-6">
+              {/* Instructions Guide */}
+              <div className="rounded-xl border border-[#3f1731]/15 bg-[#fdfbf9] p-5">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-full bg-[#8b3e67]/10 p-2 text-[#8b3e67] shrink-0 mt-0.5">
+                    <Camera size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-lg font-bold text-[#2a1722]">
+                      Upload Your Exact Real Photos Directly
+                    </h3>
+                    <p className="mt-1 text-xs text-[#705b66] leading-relaxed">
+                      You can instantly upload your real mirror selfies or photoshoot photos for any frock or skirt directly from your phone camera roll or computer!
+                      Simply tap <strong>&ldquo;Upload Exact Photo&rdquo;</strong> under any dress below to select your WhatsApp or camera picture. It will immediately show up on your live store!
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-[0.72rem] text-[#8b3e67] bg-[#f7eef1] p-2.5 rounded-lg border border-[#8b3e67]/20">
+                      <span>💡 <strong>Active Frock Image Paths:</strong> Frocks load directly from your exact uploaded files at <code className="bg-white px-1.5 py-0.5 rounded font-mono">public/frock-magenta.jpeg</code> and <code className="bg-white px-1.5 py-0.5 rounded font-mono">public/frock-garden.jpeg</code>.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Upload Success Alert */}
+              {uploadSuccessMsg && (
+                <div className="rounded-lg bg-emerald-50 border border-emerald-300 p-3.5 text-xs text-emerald-900 font-medium flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Check size={16} className="text-emerald-700" />
+                    <span>{uploadSuccessMsg}</span>
+                  </div>
+                  <button onClick={() => setUploadSuccessMsg(null)} className="text-emerald-700 hover:text-emerald-900 text-xs font-bold">
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {/* Products Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {adminProducts
+                  .filter((p) => {
+                    if (!searchTerm) return true;
+                    return `${p.name} ${p.category} ${p.description}`.toLowerCase().includes(searchTerm.toLowerCase());
+                  })
+                  .map((product) => {
+                    const isNewUpload = product.id === 1 || product.id === 2 || product.id === 3;
+                    const isCustomized = localStorage.getItem('eloria_custom_product_images')?.includes(`"${product.id}":`);
+
+                    return (
+                      <div
+                        key={product.id}
+                        className={`rounded-xl border p-4 transition bg-white shadow-xs flex flex-col justify-between ${
+                          isNewUpload ? 'border-[#8b3e67] ring-1 ring-[#8b3e67]/20' : 'border-[#3f1731]/10'
+                        }`}
+                      >
+                        <div>
+                          {/* Image preview with tag */}
+                          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-neutral-100 mb-3 border border-neutral-200">
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              className="h-full w-full object-cover"
+                            />
+                            {isNewUpload && (
+                              <span className="absolute top-2 left-2 bg-[#8b3e67] text-white text-[0.65rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow-xs">
+                                Newly Added (Rs 3,000)
+                              </span>
+                            )}
+                            {isCustomized && (
+                              <span className="absolute bottom-2 right-2 bg-emerald-700 text-white text-[0.65rem] font-bold px-2 py-0.5 rounded shadow-xs">
+                                Custom Photo Active
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="text-[0.7rem] uppercase tracking-wider font-semibold text-[#8b3e67]">
+                                {product.category}
+                              </span>
+                              <h4 className="font-serif text-base font-bold text-[#2a1722]">
+                                {product.name}
+                              </h4>
+                            </div>
+                            <span className="font-serif font-bold text-sm text-[#3f1731] shrink-0 bg-[#f7eef1] px-2 py-0.5 rounded">
+                              Rs. {product.price.toLocaleString()}
+                            </span>
+                          </div>
+
+                          <p className="mt-1.5 text-xs text-[#705b66] line-clamp-2">
+                            {product.description}
+                          </p>
+                        </div>
+
+                        {/* Upload Controls */}
+                        <div className="mt-4 pt-3 border-t border-neutral-100 flex flex-col gap-2">
+                          <label className="w-full h-10 rounded-lg bg-[#3f1731] hover:bg-[#2d1025] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition shadow-xs">
+                            <Camera size={15} />
+                            <span>Upload Exact Photo</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  handleProductPhotoUpload(product.id, file);
+                                }
+                              }}
+                            />
+                          </label>
+
+                          {isCustomized && (
+                            <button
+                              onClick={() => handleResetProductPhoto(product.id)}
+                              className="w-full h-8 rounded text-[0.7rem] font-medium text-neutral-500 hover:text-rose-600 transition flex items-center justify-center gap-1"
+                            >
+                              <Trash2 size={12} /> Reset to Default Photo
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
             </div>
           )}
         </div>

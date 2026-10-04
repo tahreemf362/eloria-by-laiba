@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowRight, Truck, CreditCard, ShieldCheck } from 'lucide-react';
 import { Product } from '../types';
-import { PRODUCTS, MOODS } from '../data/products';
+import { PRODUCTS, MOODS, getStoredProducts } from '../data/products';
 
 interface HomePageProps {
   navigate: (path: string) => void;
@@ -14,7 +14,15 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectProduct,
   onQuickAdd,
 }) => {
-  const freshProducts = PRODUCTS.slice(0, 4);
+  const [productList, setProductList] = useState<Product[]>(() => getStoredProducts());
+
+  useEffect(() => {
+    const handleUpdate = () => setProductList(getStoredProducts());
+    window.addEventListener('eloria-products-updated', handleUpdate);
+    return () => window.removeEventListener('eloria-products-updated', handleUpdate);
+  }, []);
+
+  const freshProducts = productList.slice(0, 4);
 
   return (
     <div>
@@ -48,7 +56,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               onClick={() => navigate('/collections/frocks')}
               className="inline-flex h-12 items-center bg-white px-6 font-medium text-[#3f1731] transition hover:bg-neutral-100 lg:bg-[#3f1731] lg:text-white lg:hover:bg-[#2d1025]"
             >
-              Shop frocks
+              Categories
             </button>
             <button
               onClick={() => navigate('/design-your-own')}
@@ -65,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <span>&middot;</span>
             <span>Custom length available</span>
             <span>&middot;</span>
-            <span>Cash on delivery</span>
+            <span>Easypaisa Payment</span>
           </div>
         </div>
 
@@ -229,10 +237,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div>
           <CreditCard size={24} className="mx-auto text-[#8b3e67]" />
           <h3 className="mt-4 font-serif text-2xl text-[#2a1722]">
-            Pay your way
+            Easypaisa Payment
           </h3>
           <p className="mt-2 text-sm leading-6 text-[#705b66]">
-            Cash on delivery, bank transfer, Easypaisa, JazzCash and cards.
+            Pay via Easypaisa (03067854880) and share your payment screenshot on WhatsApp to confirm your order.
           </p>
         </div>
 

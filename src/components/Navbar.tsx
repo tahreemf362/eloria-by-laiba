@@ -54,14 +54,39 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Desktop Left Nav */}
-          <nav className="hidden items-center gap-6 text-[0.82rem] font-medium tracking-wide lg:flex">
+          <nav className="hidden items-center gap-5 text-[0.82rem] font-medium tracking-wide lg:flex">
             <button
               onClick={() => handleNav('/collections/frocks')}
               className={`hover:text-[#8b3e67] transition-colors ${
-                currentPath.startsWith('/collections/frocks') ? 'text-[#8b3e67] font-semibold' : 'text-[#2a1722]'
+                currentPath.startsWith('/collections/frocks') && !currentPath.includes('category=') ? 'text-[#8b3e67] font-semibold' : 'text-[#2a1722]'
               }`}
             >
-              Frock Atelier
+              Shop All
+            </button>
+            <button
+              onClick={() => handleNav('/collections/frocks?category=Skirts')}
+              className="hover:text-[#8b3e67] transition-colors text-[#2a1722] flex items-center gap-1.5"
+            >
+              <span>Skirts</span>
+              <span className="text-[0.65rem] bg-[#8b3e67] text-white px-1.5 py-0.5 rounded-full font-bold">Rs 1,500</span>
+            </button>
+            <button
+              onClick={() => handleNav('/collections/frocks?category=Frocks')}
+              className="hover:text-[#8b3e67] transition-colors text-[#2a1722]"
+            >
+              Frocks
+            </button>
+            <button
+              onClick={() => handleNav('/collections/frocks?category=Skirt+Corset+3+Piece')}
+              className="hover:text-[#8b3e67] transition-colors text-[#2a1722]"
+            >
+              Corset 3-Piece
+            </button>
+            <button
+              onClick={() => handleNav('/collections/frocks?category=Eastern+Dresses')}
+              className="hover:text-[#8b3e67] transition-colors text-[#2a1722]"
+            >
+              Eastern
             </button>
             <button
               onClick={() => handleNav('/design-your-own')}
@@ -157,22 +182,53 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
 
-            <div className="mt-8 flex flex-col gap-6 text-lg font-serif">
+            <div className="mt-6 flex flex-col gap-4 text-base font-serif">
               <button
                 onClick={() => handleNav('/')}
-                className="text-left hover:text-[#8b3e67]"
+                className="text-left text-lg font-serif hover:text-[#8b3e67]"
               >
                 Home
               </button>
               <button
                 onClick={() => handleNav('/collections/frocks')}
+                className="text-left font-serif hover:text-[#8b3e67]"
+              >
+                Shop All Collections
+              </button>
+              <button
+                onClick={() => handleNav('/collections/frocks?category=Skirts')}
+                className="text-left text-[#8b3e67] font-semibold flex items-center justify-between bg-[#f7eef1] p-2.5 rounded-lg"
+              >
+                <span>Skirts (Black, White, Pink, Red, Brown)</span>
+                <span className="text-xs bg-[#8b3e67] text-white px-2 py-0.5 rounded-full font-sans">Rs 1,500</span>
+              </button>
+              <button
+                onClick={() => handleNav('/collections/frocks?category=Frocks')}
                 className="text-left hover:text-[#8b3e67]"
               >
-                Frock Atelier
+                Frocks Atelier
+              </button>
+              <button
+                onClick={() => handleNav('/collections/frocks?category=Skirt+Corset+3+Piece')}
+                className="text-left hover:text-[#8b3e67]"
+              >
+                Skirt Corset 3-Piece
+              </button>
+              <button
+                onClick={() => handleNav('/collections/frocks?category=Eastern+Dresses')}
+                className="text-left hover:text-[#8b3e67]"
+              >
+                Eastern Dresses
+              </button>
+              <button
+                onClick={() => handleNav('/collections/frocks?category=Tops')}
+                className="text-left hover:text-[#8b3e67]"
+              >
+                Tops
               </button>
               <button
                 onClick={() => handleNav('/design-your-own')}
-                className="text-left hover:text-[#8b3e67]"
+                className="text-left hover:text-[#8b3e67] pt-2 border-t border-neutral-100"
               >
                 Design Your Own
               </button>
@@ -184,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               <button
                 onClick={() => handleNav('/customer-care')}
-                className="text-left text-base font-sans text-[#705b66] hover:text-[#8b3e67]"
+                className="text-left text-sm font-sans text-[#705b66] hover:text-[#8b3e67]"
               >
                 Customer Care &amp; FAQ
               </button>

@@ -30,7 +30,7 @@ export const CustomerCarePage: React.FC = () => {
           <CreditCard size={24} className="text-[#8b3e67]" />
           <h2 className="mt-7 font-serif text-3xl text-[#2a1722]">Payments</h2>
           <p className="mt-4 leading-7 text-[#705b66]">
-            Choose cash on delivery, bank transfer, Easypaisa or JazzCash at checkout. Card payments will appear once ELORIA’s secure gateway is connected.
+            All orders require advance payment via <strong>Easypaisa (03067854880)</strong>. After sending payment, share your transaction screenshot on WhatsApp (<strong>03067854880</strong>). Once our admin verifies and accepts your order in the database, you will receive an official Order Confirmation message on your WhatsApp.
           </p>
         </article>
 
@@ -56,15 +56,15 @@ export const CustomerCarePage: React.FC = () => {
         <MessageCircle size={26} className="mx-auto text-[#8b3e67]" />
         <h2 className="mt-5 font-serif text-4xl text-[#2a1722]">Still unsure?</h2>
         <p className="mx-auto mt-3 max-w-lg leading-7 text-[#705b66]">
-          Send us your question, measurements or a screenshot of the piece you like.
+          Send us your question, measurements or a screenshot of the piece you like on WhatsApp (03067854880).
         </p>
         <a
-          href="https://wa.me/?text=Assalam-o-Alaikum%20ELORIA%20by%20Laiba%2C%20I%20need%20help%20with%20an%20order."
+          href="https://wa.me/923067854880?text=Assalam-o-Alaikum%20ELORIA%20by%20Laiba%2C%20I%20need%20help%20with%20an%20order."
           target="_blank"
           rel="noreferrer"
           className="mt-7 inline-flex bg-[#3f1731] px-6 py-3 font-medium text-white transition hover:bg-[#2d1025]"
         >
-          Chat on WhatsApp
+          Chat on WhatsApp (03067854880)
         </a>
       </section>
     </div>
