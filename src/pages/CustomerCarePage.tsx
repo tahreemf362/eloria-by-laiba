@@ -30,7 +30,7 @@ export const CustomerCarePage: React.FC = () => {
           <CreditCard size={24} className="text-[#8b3e67]" />
           <h2 className="mt-7 font-serif text-3xl text-[#2a1722]">Payments</h2>
           <p className="mt-4 leading-7 text-[#705b66]">
-            All orders require advance payment via <strong>Easypaisa (03067854880)</strong>. After sending payment, share your transaction screenshot on WhatsApp (<strong>03067854880</strong>). Once our admin verifies and accepts your order in the database, you will receive an official Order Confirmation message on your WhatsApp.
+            To confirm your order, pay <strong>Rs. 500 advance</strong> via <strong>Easypaisa (03067854880)</strong> or <strong>Bank Deposit</strong> and send the payment screenshot on WhatsApp (<strong>03067854880</strong>). The remaining balance is paid via <strong>Cash on Delivery (COD)</strong> when your parcel arrives.
           </p>
         </article>
 

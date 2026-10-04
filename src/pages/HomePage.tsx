@@ -73,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <span>&middot;</span>
             <span>Custom length available</span>
             <span>&middot;</span>
-            <span>Easypaisa Payment</span>
+            <span>Rs. 500 Advance + COD</span>
           </div>
         </div>
 
@@ -237,10 +237,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div>
           <CreditCard size={24} className="mx-auto text-[#8b3e67]" />
           <h3 className="mt-4 font-serif text-2xl text-[#2a1722]">
-            Easypaisa Payment
+            Rs. 500 Advance + COD
           </h3>
           <p className="mt-2 text-sm leading-6 text-[#705b66]">
-            Pay via Easypaisa (03067854880) and share your payment screenshot on WhatsApp to confirm your order.
+            Pay Rs. 500 advance via Easypaisa or Bank Deposit (send SS on WhatsApp 03067854880) and pay the rest on Cash on Delivery.
           </p>
         </div>
 

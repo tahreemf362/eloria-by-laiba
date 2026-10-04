@@ -79,7 +79,7 @@ export const PRODUCTS: Product[] = [
     id: 15,
     name: "Classic Cotton Everyday Top",
     category: "Tops",
-    price: 850,
+    price: 2000,
     badge: "New Arrival",
     image: "/top 2.jpeg",
     description: "Breathable pure cotton blouse with comfortable cuff finish and relaxed modern silhouette.",

@@ -46,3 +46,22 @@ button, a {
   color: #ffffff;
   background: #8b3e67;
 }
+
+@keyframes eloria-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-eloria-marquee {
+  display: flex;
+  width: max-content;
+  animation: eloria-marquee 26s linear infinite;
+}
+
+.animate-eloria-marquee:hover {
+  animation-play-state: paused;
+}

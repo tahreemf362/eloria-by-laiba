@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Smartphone,
+  Building2,
   ShieldCheck,
   Copy,
   Check,
@@ -26,6 +27,7 @@ type CheckoutStep = 'delivery' | 'payment' | 'review' | 'complete';
 
 const EASYPAISA_NUMBER = '03067854880';
 const ADMIN_WHATSAPP = '923067854880';
+const ADVANCE_AMOUNT = 500;
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   isOpen,
@@ -34,7 +36,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   onOrderCompleted,
 }) => {
   const [step, setStep] = useState<CheckoutStep>('delivery');
-  const [paymentMethod] = useState<'easypaisa'>('easypaisa');
+  const [paymentMethod, setPaymentMethod] = useState<'easypaisa' | 'bank'>('easypaisa');
   const [city, setCity] = useState<string>('Bahawalpur');
   const [form, setForm] = useState({
     name: '',
@@ -58,6 +60,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   );
   const deliveryFee = subtotal >= 10000 ? 0 : 250;
   const totalAmount = subtotal + deliveryFee;
+  const remainingCodAmount = Math.max(0, totalAmount - ADVANCE_AMOUNT);
+
+  const paymentMethodLabel =
+    paymentMethod === 'easypaisa'
+      ? `Rs. 500 Advance via Easypaisa (${EASYPAISA_NUMBER}) + Rest COD`
+      : 'Rs. 500 Advance via Bank Deposit + Rest COD';
 
   const handleCopyEasypaisa = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -67,12 +75,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const handleOpenEasypaisa = () => {
+    setPaymentMethod('easypaisa');
     navigator.clipboard.writeText(EASYPAISA_NUMBER).catch(() => {});
     setCopiedNumber(true);
     setEasypaisaClicked(true);
     setTimeout(() => setCopiedNumber(false), 4000);
 
-    // Try opening Easypaisa app on mobile devices, or Easypaisa portal in a new tab
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobile) {
       window.location.href = 'easypaisa://';
@@ -94,7 +102,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       customer_email: form.email.trim(),
       city,
       address: form.address.trim(),
-      payment_method: 'Easypaisa (03067854880)',
+      payment_method: paymentMethodLabel,
       notes: form.notes.trim(),
       items: items.map((it) => ({
         product: {
@@ -138,7 +146,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           customer_email: form.email.trim(),
           city,
           address: form.address.trim(),
-          payment_method: 'Easypaisa (03067854880)',
+          payment_method: paymentMethodLabel,
           notes: form.notes.trim(),
           items,
           subtotal,
@@ -193,13 +201,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   };
 
-  // WhatsApp message to Admin (03067854880) with order details + prompt to attach payment screenshot
+  // WhatsApp message to Admin (03067854880) with order details + Rs. 500 advance & remaining COD
   const finalItems = placedOrder?.items?.length ? placedOrder.items : items;
   const finalTotalAmount = placedOrder ? placedOrder.total_amount : totalAmount;
+  const finalRemainingCod = Math.max(0, finalTotalAmount - ADVANCE_AMOUNT);
+
   const waText = encodeURIComponent(
-    `Assalam-o-Alaikum ELORIA by Laiba,\n\nI have placed Order *${placedOrder?.order_number || ''}* and paid via Easypaisa to *${EASYPAISA_NUMBER}*.\n\n*Order Items:*\n${finalItems
+    `Assalam-o-Alaikum ELORIA by Laiba,\n\nI have placed Order *${placedOrder?.order_number || ''}*.\n\n*Order Items:*\n${finalItems
       .map((i) => `• ${i.product.name} (Size: ${i.size}) x${i.quantity} — Rs. ${(i.product.price * i.quantity).toLocaleString('en-PK')}`)
-      .join('\n')}\n\n*Total Paid:* Rs. ${finalTotalAmount.toLocaleString('en-PK')}\n*Customer Name:* ${form.name}\n*Phone:* ${form.phone}\n*City:* ${city}\n*Delivery Address:* ${form.address}\n*Payment Method:* Easypaisa (${EASYPAISA_NUMBER})\n\n📸 *I am attaching my Easypaisa payment screenshot (SS) below to confirm my order.*`
+      .join('\n')}\n\n*Total Order Amount:* Rs. ${finalTotalAmount.toLocaleString('en-PK')}\n*Advance Paid (${paymentMethod === 'easypaisa' ? 'Easypaisa' : 'Bank Deposit'}):* Rs. ${ADVANCE_AMOUNT}\n*Remaining Balance on COD:* Rs. ${finalRemainingCod.toLocaleString('en-PK')}\n\n*Customer Name:* ${form.name}\n*Phone:* ${form.phone}\n*City:* ${city}\n*Delivery Address:* ${form.address}\n\n📸 *I am attaching my Rs. 500 advance payment screenshot (SS) below to confirm my order.*`
   );
 
   return (
@@ -213,11 +223,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         <div className="flex items-center justify-between pb-4 border-b border-[#3f1731]/10">
           <div>
             <h2 className="font-serif text-2xl text-[#2a1722]">
-              {step === 'complete' ? 'Send Payment Screenshot' : 'Checkout'}
+              {step === 'complete' ? 'Send Rs. 500 Advance Screenshot' : 'Checkout'}
             </h2>
             {step !== 'complete' && (
               <p className="text-sm text-[#78636e] mt-0.5">
-                Advance payment via Easypaisa is required to confirm your order.
+                Pay Rs. 500 advance via Easypaisa or Bank Deposit &amp; rest on Cash on Delivery (COD).
               </p>
             )}
           </div>
@@ -237,7 +247,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 {step === 'delivery'
                   ? '1. Delivery Details'
                   : step === 'payment'
-                  ? '2. Easypaisa Payment'
+                  ? '2. Rs. 500 Advance & COD'
                   : '3. Review & Submit'}
               </span>
               <span>
@@ -348,131 +358,198 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               type="submit"
               className="mt-3 flex h-12 items-center justify-center gap-2 rounded-none bg-[#3f1731] font-medium text-white transition hover:bg-[#2d1025]"
             >
-              Continue to Easypaisa Payment <ArrowRight size={16} />
+              Continue to Payment <ArrowRight size={16} />
             </button>
           </form>
         )}
 
-        {/* Step 2: Payment (ONLY EASYPAISA) */}
+        {/* Step 2: Payment (Rs. 500 Advance via Easypaisa or Bank Deposit + Remaining on COD) */}
         {step === 'payment' && (
           <div className="mt-6 space-y-5">
-            {/* Mandatory Payment Banner */}
+            {/* Advance + COD Summary Banner */}
             <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50/90 p-3.5 text-xs text-amber-950">
               <AlertCircle size={18} className="text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <strong className="font-semibold block text-amber-950">
-                  Advance Payment Required (No Cash on Delivery)
+              <div className="space-y-1">
+                <strong className="font-semibold block text-amber-950 text-sm">
+                  Rs. 500 Advance Required · Remaining Balance on Cash on Delivery (COD)
                 </strong>
-                <span>
-                  To confirm your order, please pay <strong>Rs. {totalAmount.toLocaleString('en-PK')}</strong> via Easypaisa and send the payment screenshot (SS) on WhatsApp to <strong>{EASYPAISA_NUMBER}</strong>.
-                </span>
+                <p>
+                  Pay only <strong>Rs. 500 advance</strong> now via <strong>Easypaisa</strong> or <strong>Bank Deposit</strong> and send the screenshot (SS) on WhatsApp (<strong>{EASYPAISA_NUMBER}</strong>). The remaining balance of{' '}
+                  <strong>Rs. {remainingCodAmount.toLocaleString('en-PK')}</strong> will be paid on <strong>Cash on Delivery (COD)</strong> when your parcel arrives!
+                </p>
               </div>
             </div>
 
-            {/* Interactive Easypaisa Option Card */}
-            <div
-              onClick={handleOpenEasypaisa}
-              className="group cursor-pointer rounded-xl border-2 border-[#169b62] bg-gradient-to-br from-[#f0fdf4] to-white p-5 shadow-sm transition hover:shadow-md"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3.5">
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#169b62] text-white font-bold shadow-xs">
-                    <Smartphone size={24} />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="inline-block rounded-full bg-[#169b62] px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-white">
-                        Only Payment Method
+            {/* Payment Method Selector: Easypaisa OR Bank Deposit */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div
+                onClick={() => setPaymentMethod('easypaisa')}
+                className={`cursor-pointer rounded-xl border-2 p-4 transition ${
+                  paymentMethod === 'easypaisa'
+                    ? 'border-[#169b62] bg-[#f0fdf4]'
+                    : 'border-[#3f1731]/15 bg-white hover:border-[#169b62]/50'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#169b62] text-white">
+                      <Smartphone size={18} />
+                    </div>
+                    <div>
+                      <strong className="block text-sm font-bold text-[#14532d]">
+                        Easypaisa (Rs. 500)
+                      </strong>
+                      <span className="text-[0.7rem] text-[#166534]">
+                        + Rs. {remainingCodAmount.toLocaleString('en-PK')} on COD
                       </span>
                     </div>
-                    <h3 className="mt-1 font-serif text-xl font-bold text-[#14532d]">
-                      Easypaisa Mobile Transfer
+                  </div>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === 'easypaisa'}
+                    onChange={() => setPaymentMethod('easypaisa')}
+                    className="h-4 w-4 accent-[#169b62]"
+                  />
+                </div>
+              </div>
+
+              <div
+                onClick={() => setPaymentMethod('bank')}
+                className={`cursor-pointer rounded-xl border-2 p-4 transition ${
+                  paymentMethod === 'bank'
+                    ? 'border-[#3f1731] bg-[#f8f0f3]'
+                    : 'border-[#3f1731]/15 bg-white hover:border-[#3f1731]/50'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#3f1731] text-white">
+                      <Building2 size={18} />
+                    </div>
+                    <div>
+                      <strong className="block text-sm font-bold text-[#2a1722]">
+                        Bank Deposit (Rs. 500)
+                      </strong>
+                      <span className="text-[0.7rem] text-[#705b66]">
+                        + Rs. {remainingCodAmount.toLocaleString('en-PK')} on COD
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === 'bank'}
+                    onChange={() => setPaymentMethod('bank')}
+                    className="h-4 w-4 accent-[#3f1731]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Selected Method Details Card */}
+            {paymentMethod === 'easypaisa' ? (
+              <div
+                onClick={handleOpenEasypaisa}
+                className="group cursor-pointer rounded-xl border-2 border-[#169b62] bg-gradient-to-br from-[#f0fdf4] to-white p-5 shadow-sm transition hover:shadow-md"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#169b62] px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-white">
+                      Easypaisa Advance Payment
+                    </span>
+                    <h3 className="mt-1 font-serif text-lg font-bold text-[#14532d]">
+                      Send Rs. 500 Advance via Easypaisa
                     </h3>
                     <p className="text-xs text-[#166534]">
-                      Click here to copy account number &amp; open Easypaisa to pay
+                      Click below to copy number &amp; open Easypaisa app
                     </p>
                   </div>
                 </div>
-                <input
-                  type="radio"
-                  name="payment"
-                  checked={paymentMethod === 'easypaisa'}
-                  readOnly
-                  className="mt-2 h-4 w-4 accent-[#169b62]"
-                />
-              </div>
 
-              {/* Account Details Box */}
-              <div className="mt-4 rounded-lg border border-[#169b62]/25 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <span className="text-[0.7rem] uppercase tracking-wider text-[#705b66] block font-semibold">
-                    Easypaisa Account &amp; WhatsApp Number
-                  </span>
-                  <span className="font-mono text-xl font-bold text-[#2a1722] tracking-wide">
-                    {EASYPAISA_NUMBER}
-                  </span>
-                  <span className="block text-xs text-[#166534] font-medium mt-0.5">
-                    Amount to Send: <strong>Rs. {totalAmount.toLocaleString('en-PK')}</strong>
-                  </span>
+                <div className="mt-3.5 rounded-lg border border-[#169b62]/25 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <span className="text-[0.7rem] uppercase tracking-wider text-[#705b66] block font-semibold">
+                      Easypaisa Account &amp; WhatsApp Number
+                    </span>
+                    <span className="font-mono text-xl font-bold text-[#2a1722] tracking-wide">
+                      {EASYPAISA_NUMBER}
+                    </span>
+                    <span className="block text-xs text-[#166534] font-medium mt-0.5">
+                      Advance to Send Now: <strong>Rs. 500</strong> (Remaining Rs. {remainingCodAmount.toLocaleString('en-PK')} on COD)
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyEasypaisa}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#169b62]/40 bg-[#f0fdf4] px-3 py-2 text-xs font-semibold text-[#14532d] hover:bg-[#dcfce7] transition"
+                    >
+                      {copiedNumber ? (
+                        <>
+                          <Check size={14} className="text-[#169b62]" /> Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} /> Copy Number
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenEasypaisa();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#169b62] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#138453] transition shadow-xs"
+                    >
+                      <span>Pay Rs. 500 on Easypaisa</span>
+                      <ExternalLink size={13} />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyEasypaisa}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#169b62]/40 bg-[#f0fdf4] px-3 py-2 text-xs font-semibold text-[#14532d] hover:bg-[#dcfce7] transition"
-                  >
-                    {copiedNumber ? (
-                      <>
-                        <Check size={14} className="text-[#169b62]" /> Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={14} /> Copy Number
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenEasypaisa();
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#169b62] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#138453] transition shadow-xs"
-                  >
-                    <span>Pay with Easypaisa</span>
-                    <ExternalLink size={13} />
-                  </button>
-                </div>
+                {easypaisaClicked && (
+                  <p className="mt-2.5 text-xs font-medium text-[#166534] flex items-center gap-1.5">
+                    <CheckCircle2 size={14} /> Number <strong>{EASYPAISA_NUMBER}</strong> copied! Send Rs. 500 advance in your Easypaisa app and take a screenshot.
+                  </p>
+                )}
               </div>
-
-              {easypaisaClicked && (
-                <p className="mt-2.5 text-xs font-medium text-[#166534] flex items-center gap-1.5">
-                  <CheckCircle2 size={14} /> Number <strong>{EASYPAISA_NUMBER}</strong> copied! Send Rs. {totalAmount.toLocaleString('en-PK')} in your Easypaisa app and take a screenshot.
+            ) : (
+              <div className="rounded-xl border-2 border-[#3f1731] bg-[#f8f0f3] p-5 shadow-sm">
+                <span className="inline-block rounded-full bg-[#3f1731] px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-white">
+                  Bank Deposit Advance Payment
+                </span>
+                <h3 className="mt-1.5 font-serif text-lg font-bold text-[#2a1722]">
+                  Send Rs. 500 Advance via Bank Deposit
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#2a1722]">
+                  Transfer <strong>Rs. 500 advance</strong> via Bank Deposit or Easypaisa (<strong>{EASYPAISA_NUMBER}</strong>) and take a screenshot (SS). If you need bank account details, message us on WhatsApp at{' '}
+                  <strong className="font-mono">{EASYPAISA_NUMBER}</strong> after placing your order. The remaining{' '}
+                  <strong>Rs. {remainingCodAmount.toLocaleString('en-PK')}</strong> will be paid on Cash on Delivery (COD).
                 </p>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Clear Step-by-Step Instructions for User */}
-            <div className="rounded-xl border border-[#3f1731]/15 bg-[#f8f0f3] p-4 sm:p-5 text-xs leading-relaxed text-[#2a1722]">
+            {/* Clear Step-by-Step Instructions for Customer */}
+            <div className="rounded-xl border border-[#3f1731]/15 bg-[#faf7f8] p-4 sm:p-5 text-xs leading-relaxed text-[#2a1722]">
               <h4 className="font-serif text-base font-bold text-[#3f1731] mb-2.5">
-                How to Pay &amp; Confirm Your Order:
+                Customer Payment &amp; Confirmation Instructions:
               </h4>
               <ol className="space-y-2 list-decimal list-inside text-[#2a1722]">
                 <li>
-                  Click <strong>&ldquo;Pay with Easypaisa&rdquo;</strong> above or open your <strong>Easypaisa App</strong> and send{' '}
-                  <strong className="text-[#3f1731]">Rs. {totalAmount.toLocaleString('en-PK')}</strong> to Easypaisa account{' '}
-                  <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-[#3f1731]/20">{EASYPAISA_NUMBER}</strong>.
+                  Pay only <strong className="text-[#169b62]">Rs. 500 advance</strong> via <strong>Easypaisa ({EASYPAISA_NUMBER})</strong> or <strong>Bank Deposit</strong>.
                 </li>
                 <li>
-                  Take a <strong>screenshot (SS)</strong> of your successful Easypaisa transaction receipt.
+                  The remaining balance of <strong>Rs. {remainingCodAmount.toLocaleString('en-PK')}</strong> will be paid via <strong>Cash on Delivery (COD)</strong> when your order is delivered to your address.
                 </li>
                 <li>
-                  Complete your order on the next step and <strong>send your payment screenshot (SS) to our WhatsApp: <span className="font-mono underline">{EASYPAISA_NUMBER}</span></strong>.
+                  Take a <strong>screenshot (SS) of your Rs. 500 advance payment</strong> and send it to our WhatsApp: <strong className="font-mono underline">{EASYPAISA_NUMBER}</strong>.
                 </li>
                 <li>
-                  Once our admin verifies your payment screenshot and <strong>accepts your order</strong> in the studio database, you will receive your official <strong>Order Confirmation message</strong> on your WhatsApp!
+                  Your order will be confirmed once you send the <strong>Rs. 500 screenshot</strong> and our admin <strong>accepts your order in the database</strong> — you will then receive an official <strong>Order Confirmed</strong> message on your WhatsApp!
                 </li>
               </ol>
             </div>
@@ -527,8 +604,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <span>{deliveryFee === 0 ? 'Free' : `Rs. ${deliveryFee}`}</span>
               </div>
               <div className="flex justify-between pt-2 text-base font-semibold text-[#2a1722]">
-                <span>Total to Pay via Easypaisa</span>
-                <span className="text-[#169b62] font-bold">Rs. {totalAmount.toLocaleString('en-PK')}</span>
+                <span>Total Order Bill</span>
+                <span>Rs. {totalAmount.toLocaleString('en-PK')}</span>
+              </div>
+              <div className="flex justify-between text-sm font-semibold text-[#169b62]">
+                <span>Advance Payment Now ({paymentMethod === 'easypaisa' ? 'Easypaisa' : 'Bank Deposit'})</span>
+                <span>Rs. {ADVANCE_AMOUNT}</span>
+              </div>
+              <div className="flex justify-between text-sm font-semibold text-[#3f1731]">
+                <span>Remaining Balance on Cash on Delivery (COD)</span>
+                <span>Rs. {remainingCodAmount.toLocaleString('en-PK')}</span>
               </div>
             </div>
 
@@ -538,13 +623,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <strong>Deliver to:</strong> {form.name}, {form.address}, {city} (WhatsApp/Phone: {form.phone})
               </div>
               <div className="mt-1">
-                <strong>Payment Method:</strong>{' '}
+                <strong>Payment Plan:</strong>{' '}
                 <span className="text-[#169b62] font-bold">
-                  Easypaisa Advance Payment ({EASYPAISA_NUMBER})
-                </span>
+                  Rs. 500 Advance ({paymentMethod === 'easypaisa' ? `Easypaisa ${EASYPAISA_NUMBER}` : 'Bank Deposit'})
+                </span>{' '}
+                + <strong>Rs. {remainingCodAmount.toLocaleString('en-PK')} on Cash on Delivery (COD)</strong>
               </div>
               <div className="mt-1 text-[#8b3e67] font-medium">
-                📸 Must send Easypaisa payment screenshot (SS) to WhatsApp <strong>{EASYPAISA_NUMBER}</strong> after placing order.
+                📸 Send screenshot (SS) of your <strong>Rs. 500 advance</strong> to WhatsApp <strong>{EASYPAISA_NUMBER}</strong> after placing order.
               </div>
             </div>
 
@@ -555,7 +641,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 className="min-h-16 border border-[#3f1731]/15 bg-white p-2.5 font-normal text-sm outline-none"
-                placeholder="You can mention your Easypaisa Transaction ID or sizing notes here"
+                placeholder="You can mention your Easypaisa / Bank Transaction ID or sizing notes here"
               />
             </label>
 
@@ -568,7 +654,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 className="mt-0.5 accent-[#169b62]"
               />
               <span>
-                I understand that I must pay <strong>Rs. {totalAmount.toLocaleString('en-PK')}</strong> on Easypaisa (<strong>{EASYPAISA_NUMBER}</strong>) and send the payment screenshot (SS) to WhatsApp <strong>{EASYPAISA_NUMBER}</strong> for admin approval.
+                I understand that I need to pay <strong>Rs. 500 advance</strong> via Easypaisa or Bank Deposit and send the screenshot (SS) to WhatsApp <strong>{EASYPAISA_NUMBER}</strong> to confirm my order, and the remaining <strong>Rs. {remainingCodAmount.toLocaleString('en-PK')}</strong> will be paid on Cash on Delivery (COD).
               </span>
             </label>
 
@@ -586,7 +672,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 onClick={handlePlaceOrder}
                 className="h-12 flex-1 bg-[#3f1731] font-medium text-white hover:bg-[#2d1025] disabled:opacity-50 transition"
               >
-                {isSubmitting ? 'Recording order...' : 'Place Order & Send SS'}
+                {isSubmitting ? 'Recording order...' : 'Place Order & Send Rs. 500 SS'}
               </button>
             </div>
           </div>
@@ -608,30 +694,34 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <strong className="text-[#3f1731] font-bold bg-[#f7eef1] px-2 py-0.5 rounded">
                 {placedOrder.order_number}
               </strong>
-              . Status: <strong className="text-amber-700">Pending Payment Verification</strong>
+              . Status: <strong className="text-amber-700">Awaiting Rs. 500 Advance Screenshot</strong>
             </p>
 
-            {/* Final Step: Send Screenshot to 03067854880 */}
+            {/* Final Step: Send Rs. 500 Screenshot to 03067854880 */}
             <div className="mt-5 rounded-xl border-2 border-[#169b62] bg-[#f0fdf4] p-4 sm:p-5 text-left text-xs leading-relaxed text-[#14532d]">
               <p className="font-bold text-sm text-[#14532d] flex items-center gap-1.5">
                 <MessageCircle size={16} /> Final Step Required to Confirm Your Order:
               </p>
               <ol className="mt-2 space-y-1.5 list-decimal list-inside">
                 <li>
-                  Ensure you have sent <strong>Rs. {placedOrder.total_amount.toLocaleString('en-PK')}</strong> to Easypaisa account{' '}
-                  <strong className="font-mono">{EASYPAISA_NUMBER}</strong>.
+                  Ensure you have sent <strong>Rs. 500 advance</strong> via <strong>Easypaisa (<span className="font-mono">{EASYPAISA_NUMBER}</span>)</strong> or <strong>Bank Deposit</strong>.
                 </li>
                 <li>
-                  Click the green button below to open WhatsApp (<strong>{EASYPAISA_NUMBER}</strong>) and <strong>send your payment screenshot (SS)</strong>.
+                  Your remaining balance of{' '}
+                  <strong>Rs. {Math.max(0, placedOrder.total_amount - ADVANCE_AMOUNT).toLocaleString('en-PK')}</strong>{' '}
+                  (out of total Rs. {placedOrder.total_amount.toLocaleString('en-PK')}) will be collected via <strong>Cash on Delivery (COD)</strong>.
                 </li>
                 <li>
-                  Once our admin verifies your screenshot and <strong>Accepts</strong> your order in the database, you will receive your <strong>Order Confirmed</strong> message directly on your WhatsApp!
+                  Click the green button below to open WhatsApp (<strong>{EASYPAISA_NUMBER}</strong>) and <strong>send your Rs. 500 payment screenshot (SS)</strong>.
+                </li>
+                <li>
+                  Once our admin verifies your Rs. 500 screenshot and <strong>Accepts</strong> your order in the database, you will receive a message on your WhatsApp that your <strong>order is confirmed</strong>!
                 </li>
               </ol>
             </div>
 
             <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 py-2 px-3 rounded-sm border border-emerald-200 w-fit mx-auto">
-              <ShieldCheck size={15} /> Recorded in database · Awaiting Admin Screenshot Approval
+              <ShieldCheck size={15} /> Recorded in database · Send Rs. 500 SS for Admin Approval
             </div>
 
             <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
@@ -642,7 +732,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 className="inline-flex h-12 items-center justify-center gap-2 bg-[#25D366] px-6 font-semibold text-white hover:bg-[#1EBE5D] transition shadow-sm"
               >
                 <MessageCircle size={18} />
-                Send Payment SS on WhatsApp ({EASYPAISA_NUMBER})
+                Send Rs. 500 SS on WhatsApp ({EASYPAISA_NUMBER})
               </a>
 
               <button

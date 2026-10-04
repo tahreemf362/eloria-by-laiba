@@ -319,16 +319,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
 
   const buildConfirmationWhatsAppUrl = (order: Order): string => {
     const waPhone = formatCustomerWhatsApp(order.customer_phone);
+    const remainingCod = Math.max(0, (Number(order.total_amount) || 0) - 500);
     const itemsList = (order.items || [])
       .map((it) => `• ${it.product.name} (Size: ${it.size}) x${it.quantity} — Rs. ${(it.product.price * it.quantity).toLocaleString('en-PK')}`)
       .join('\n');
-    const msg = `Assalam-o-Alaikum ${order.customer_name}! 🌸\n\nYour Easypaisa payment screenshot has been verified and your ELORIA by Laiba order *${order.order_number}* is officially *ACCEPTED & CONFIRMED*! ✅\n\n*Ordered Items:*\n${itemsList}\n\n*Total Paid (Easypaisa):* Rs. ${order.total_amount.toLocaleString('en-PK')}\n*Delivery Address:* ${order.address}, ${order.city}\n\nYour order is now being prepared for dispatch. Thank you for shopping with ELORIA by Laiba! 💕`;
+    const msg = `Assalam-o-Alaikum ${order.customer_name}! 🌸\n\nYour *Rs. 500 advance payment screenshot* has been verified and your ELORIA by Laiba order *${order.order_number}* is officially *CONFIRMED*! ✅\n\n*Ordered Items:*\n${itemsList}\n\n*Total Order Bill:* Rs. ${order.total_amount.toLocaleString('en-PK')}\n*Advance Paid:* Rs. 500\n*Remaining Balance on Cash on Delivery (COD):* Rs. ${remainingCod.toLocaleString('en-PK')}\n*Delivery Address:* ${order.address}, ${order.city}\n\nYour order is now being prepared for dispatch. Thank you for shopping with ELORIA by Laiba! 💕`;
     return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
   };
 
   const buildRejectionWhatsAppUrl = (order: Order): string => {
     const waPhone = formatCustomerWhatsApp(order.customer_phone);
-    const msg = `Assalam-o-Alaikum ${order.customer_name},\n\nRegarding your ELORIA by Laiba order *${order.order_number}* (Rs. ${order.total_amount.toLocaleString('en-PK')}): Unfortunately, your order has been *Rejected* because we could not verify your Easypaisa payment screenshot.\n\nIf you have completed the payment on Easypaisa (03067854880), please reply with your valid transaction screenshot so we can review it again.`;
+    const msg = `Assalam-o-Alaikum ${order.customer_name},\n\nRegarding your ELORIA by Laiba order *${order.order_number}* (Total: Rs. ${order.total_amount.toLocaleString('en-PK')}): Unfortunately, your order could not be confirmed because we could not verify your *Rs. 500 advance payment screenshot*.\n\nPlease send a valid Rs. 500 payment screenshot (Easypaisa 03067854880 or Bank Deposit) so we can verify and confirm your order.`;
     return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -1079,6 +1080,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                                 <div className="flex justify-between font-bold text-sm text-[#2a1722] pt-2 border-t border-neutral-100">
                                   <span>Grand Total</span>
                                   <span>Rs. {order.total_amount?.toLocaleString('en-PK')}</span>
+                                </div>
+                                <div className="flex justify-between text-emerald-700 font-semibold pt-1">
+                                  <span>Advance Payment (Easypaisa / Bank)</span>
+                                  <span>Rs. 500</span>
+                                </div>
+                                <div className="flex justify-between text-[#3f1731] font-bold">
+                                  <span>Remaining Balance on COD</span>
+                                  <span>Rs. {Math.max(0, (Number(order.total_amount) || 0) - 500).toLocaleString('en-PK')}</span>
                                 </div>
                               </div>
                             </div>

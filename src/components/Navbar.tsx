@@ -26,9 +26,26 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      {/* Announcement Bar */}
-      <div className="bg-[#3f1731] px-4 py-2 text-center text-[0.68rem] font-medium uppercase tracking-[0.18em] text-white/90 sm:text-[0.73rem]">
-        Custom stitching · Delivery across Pakistan
+      {/* Announcement Bar - Professional Sliding Marquee */}
+      <div className="bg-[#3f1731] overflow-hidden py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-white/95 sm:text-[0.73rem]">
+        <div className="animate-eloria-marquee">
+          {[0, 1].map((dupIdx) => (
+            <div key={dupIdx} className="flex items-center shrink-0">
+              <span className="px-6">Custom stitching · Delivery across Pakistan</span>
+              <span className="text-[#f4c6d7]">✦</span>
+              <span className="px-6 font-semibold text-[#fce7f0]">
+                Rs. 500 advance payment is must to confirm order
+              </span>
+              <span className="text-[#f4c6d7]">✦</span>
+              <span className="px-6">Custom stitching · Delivery across Pakistan</span>
+              <span className="text-[#f4c6d7]">✦</span>
+              <span className="px-6 font-semibold text-[#fce7f0]">
+                Rs. 500 advance payment is must to confirm order
+              </span>
+              <span className="text-[#f4c6d7]">✦</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Main Sticky Header */}
