@@ -194,10 +194,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   // WhatsApp message to Admin (03067854880) with order details + prompt to attach payment screenshot
+  const finalItems = placedOrder?.items?.length ? placedOrder.items : items;
+  const finalTotalAmount = placedOrder ? placedOrder.total_amount : totalAmount;
   const waText = encodeURIComponent(
-    `Assalam-o-Alaikum ELORIA by Laiba,\n\nI have placed Order *${placedOrder?.order_number || ''}* and paid via Easypaisa to *${EASYPAISA_NUMBER}*.\n\n*Order Items:*\n${items
+    `Assalam-o-Alaikum ELORIA by Laiba,\n\nI have placed Order *${placedOrder?.order_number || ''}* and paid via Easypaisa to *${EASYPAISA_NUMBER}*.\n\n*Order Items:*\n${finalItems
       .map((i) => `• ${i.product.name} (Size: ${i.size}) x${i.quantity} — Rs. ${(i.product.price * i.quantity).toLocaleString('en-PK')}`)
-      .join('\n')}\n\n*Total Paid:* Rs. ${totalAmount.toLocaleString('en-PK')}\n*Customer Name:* ${form.name}\n*Phone:* ${form.phone}\n*City:* ${city}\n*Delivery Address:* ${form.address}\n*Payment Method:* Easypaisa (${EASYPAISA_NUMBER})\n\n📸 *I am attaching my Easypaisa payment screenshot (SS) below to confirm my order.*`
+      .join('\n')}\n\n*Total Paid:* Rs. ${finalTotalAmount.toLocaleString('en-PK')}\n*Customer Name:* ${form.name}\n*Phone:* ${form.phone}\n*City:* ${city}\n*Delivery Address:* ${form.address}\n*Payment Method:* Easypaisa (${EASYPAISA_NUMBER})\n\n📸 *I am attaching my Easypaisa payment screenshot (SS) below to confirm my order.*`
   );
 
   return (
@@ -616,7 +618,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </p>
               <ol className="mt-2 space-y-1.5 list-decimal list-inside">
                 <li>
-                  Ensure you have sent <strong>Rs. {totalAmount.toLocaleString('en-PK')}</strong> to Easypaisa account{' '}
+                  Ensure you have sent <strong>Rs. {placedOrder.total_amount.toLocaleString('en-PK')}</strong> to Easypaisa account{' '}
                   <strong className="font-mono">{EASYPAISA_NUMBER}</strong>.
                 </li>
                 <li>

@@ -42,7 +42,10 @@ import {
   fetchCustomersFromCloud,
   fetchCustomRequestsFromCloud,
   updateOrderStatusInCloud,
+  deleteOrderFromCloud,
   saveOrderToCloud,
+  fetchAdminPasswordFromCloud,
+  saveAdminPasswordToCloud,
 } from '../services/orderService';
 import {
   PRODUCTS,
@@ -81,7 +84,27 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
   const [pasteDataInput, setPasteDataInput] = useState('');
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
-  const correctPasscode = localStorage.getItem('eloria_owner_passcode') || 'eloria2026';
+  // Password & Change Password state
+  const [currentPasscode, setCurrentPasscode] = useState<string>(() => {
+    return localStorage.getItem('eloria_owner_passcode') || 'eloria2026';
+  });
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [prevPasswordInput, setPrevPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [passwordChangeError, setPasswordChangeError] = useState('');
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
+
+  // Sync admin password from Cloud Firestore on mount
+  useEffect(() => {
+    fetchAdminPasswordFromCloud()
+      .then((cloudPass) => {
+        if (cloudPass) {
+          setCurrentPasscode(cloudPass);
+          localStorage.setItem('eloria_owner_passcode', cloudPass);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Check for auto-import link on mount
   useEffect(() => {
@@ -125,13 +148,43 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcodeInput === correctPasscode || passcodeInput === 'admin123') {
+    if (passcodeInput === currentPasscode) {
       setIsAuthenticated(true);
       sessionStorage.setItem('eloria_admin_session', 'true');
       setPasscodeError('');
       fetchData();
     } else {
-      setPasscodeError('Incorrect passcode. Access is restricted to store owner.');
+      setPasscodeError('Incorrect password. Access is restricted to store owner.');
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordChangeError('');
+
+    if (prevPasswordInput !== currentPasscode) {
+      setPasswordChangeError('Previous password is incorrect. Please enter your current password.');
+      return;
+    }
+
+    const trimmedNew = newPasswordInput.trim();
+    if (trimmedNew.length < 4) {
+      setPasswordChangeError('New password must be at least 4 characters long.');
+      return;
+    }
+
+    setIsSavingPassword(true);
+    try {
+      setCurrentPasscode(trimmedNew);
+      localStorage.setItem('eloria_owner_passcode', trimmedNew);
+      await saveAdminPasswordToCloud(trimmedNew).catch(() => {});
+
+      setPrevPasswordInput('');
+      setNewPasswordInput('');
+      setIsChangePasswordOpen(false);
+      setSyncNotice('🔒 Your new admin password has been saved! Use your new password next time you log in.');
+    } finally {
+      setIsSavingPassword(false);
     }
   };
 
@@ -312,6 +365,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
   const handleRejectOrder = async (order: Order) => {
     await handleUpdateOrderStatus(order.id, 'Rejected');
     setSyncNotice(`❌ Order ${order.order_number} marked as REJECTED in the database.`);
+  };
+
+  const handleDeleteOrder = async (order: Order) => {
+    try {
+      // Delete from Cloud Firestore
+      await deleteOrderFromCloud(order.id).catch(() => {});
+
+      // Delete from Express backend
+      await fetch(`/api/orders/${order.id}`, {
+        method: 'DELETE',
+      }).catch(() => {});
+
+      // Remove from state and localStorage
+      setOrders((prev) => {
+        const updated = prev.filter(
+          (o) => o.id !== order.id && o.order_number !== order.order_number
+        );
+        try {
+          localStorage.setItem('eloria_local_orders', JSON.stringify(updated));
+        } catch {}
+
+        const newTotalRevenue = updated.reduce((s, o) => s + (Number(o.total_amount) || 0), 0);
+        setStats((prevStats) =>
+          prevStats
+            ? {
+                ...prevStats,
+                totalOrders: updated.length,
+                totalRevenue: newTotalRevenue,
+              }
+            : null
+        );
+        return updated;
+      });
+
+      setSyncNotice(`🗑️ Order ${order.order_number} (${order.customer_name}) has been permanently deleted from the database.`);
+    } catch (err) {
+      console.error('Failed to delete order:', err);
+    }
   };
 
   const handleUpdateCustomStatus = async (id: string, newStatus: string) => {
@@ -530,13 +621,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
           <form onSubmit={handleLogin} className="mt-7 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#2a1722] mb-1.5">
-                Owner Passcode / Password
+                Owner Password
               </label>
               <div className="relative flex items-center">
                 <input
                   type="password"
                   required
-                  placeholder="Enter passcode (default: eloria2026)"
+                  placeholder="Enter owner password"
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
                   className="w-full h-12 border border-[#3f1731]/20 rounded-lg px-4 text-sm outline-none focus:border-[#3f1731] transition"
@@ -567,8 +658,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
             >
               <ArrowLeft size={13} /> Back to Store
             </button>
-            <span className="text-[0.72rem] bg-neutral-100 px-2.5 py-1 rounded text-[#705b66]">
-              Default PIN: <strong className="text-[#3f1731]">eloria2026</strong>
+            <span className="text-[0.72rem] text-[#705b66] flex items-center gap-1">
+              <ShieldCheck size={13} className="text-[#8b3e67]" /> Protected Admin Area
             </span>
           </div>
         </div>
@@ -623,6 +714,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
               className="flex items-center gap-2 rounded border border-white/30 px-3.5 py-2.5 text-xs font-medium text-white hover:bg-white/10 transition"
             >
               <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} /> Refresh
+            </button>
+            <button
+              onClick={() => {
+                setPasswordChangeError('');
+                setPrevPasswordInput('');
+                setNewPasswordInput('');
+                setIsChangePasswordOpen(true);
+              }}
+              className="flex items-center gap-1.5 rounded border border-white/30 bg-white/10 hover:bg-white/20 px-3.5 py-2.5 text-xs font-semibold text-white transition"
+              title="Change Admin Password"
+            >
+              <KeyRound size={14} /> Change Password
             </button>
             <button
               onClick={handleLogout}
@@ -910,6 +1013,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                               {isExpanded ? 'Hide' : 'Details'}{' '}
                               {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                             </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteOrder(order)}
+                              className="flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white transition"
+                              title="Permanently delete this order"
+                            >
+                              <Trash2 size={14} /> Delete
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -1047,6 +1159,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                                 >
                                   WhatsApp Customer ({order.customer_phone})
                                 </a>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteOrder(order)}
+                                  className="inline-flex items-center gap-1.5 rounded border border-rose-300 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white transition"
+                                >
+                                  <Trash2 size={14} /> Delete Order
+                                </button>
                               </div>
                             </div>
                           </div>
@@ -1443,6 +1562,97 @@ export const AdminPage: React.FC<AdminPageProps> = ({ navigate }) => {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {isChangePasswordOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 sm:p-8 shadow-2xl border border-[#3f1731]/15">
+            <div className="flex items-center justify-between pb-4 border-b border-[#3f1731]/10">
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-full bg-[#f7eef1] p-2 text-[#3f1731]">
+                  <KeyRound size={20} />
+                </div>
+                <div>
+                  <h3 className="font-serif text-xl font-bold text-[#2a1722]">
+                    Change Admin Password
+                  </h3>
+                  <p className="text-xs text-[#705b66]">
+                    Enter your previous password and choose a new password
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsChangePasswordOpen(false);
+                  setPasswordChangeError('');
+                }}
+                className="rounded-full p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="mt-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#2a1722] mb-1.5">
+                  Previous Password *
+                </label>
+                <input
+                  type="password"
+                  required
+                  placeholder="Enter your current password"
+                  value={prevPasswordInput}
+                  onChange={(e) => setPrevPasswordInput(e.target.value)}
+                  className="w-full h-11 rounded-lg border border-[#3f1731]/20 px-3.5 text-sm outline-none focus:border-[#3f1731] transition"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#2a1722] mb-1.5">
+                  New Password *
+                </label>
+                <input
+                  type="password"
+                  required
+                  placeholder="Enter your new password"
+                  value={newPasswordInput}
+                  onChange={(e) => setNewPasswordInput(e.target.value)}
+                  className="w-full h-11 rounded-lg border border-[#3f1731]/20 px-3.5 text-sm outline-none focus:border-[#3f1731] transition"
+                />
+              </div>
+
+              {passwordChangeError && (
+                <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-xs text-rose-700 font-medium">
+                  {passwordChangeError}
+                </div>
+              )}
+
+              <div className="pt-2 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsChangePasswordOpen(false);
+                    setPasswordChangeError('');
+                  }}
+                  className="h-11 px-4 rounded-lg border border-[#3f1731]/20 text-xs font-semibold text-[#2a1722] hover:bg-neutral-100 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingPassword}
+                  className="h-11 flex-1 rounded-lg bg-[#3f1731] hover:bg-[#2d1025] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-xs disabled:opacity-50"
+                >
+                  <Check size={15} />
+                  {isSavingPassword ? 'Saving...' : 'Save Password'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

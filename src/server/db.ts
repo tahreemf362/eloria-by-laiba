@@ -256,6 +256,12 @@ export function updateOrderStatus(orderId: string, status: string): boolean {
   return true;
 }
 
+export function deleteOrder(orderId: string): boolean {
+  const stmt = db.prepare('DELETE FROM orders WHERE id = ? OR order_number = ?');
+  stmt.run(orderId, orderId);
+  return true;
+}
+
 // Custom Requests Operations
 export function createCustomRequest(data: {
   customer_name: string;

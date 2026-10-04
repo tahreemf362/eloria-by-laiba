@@ -5,6 +5,7 @@ import {
   getDocs,
   getDoc,
   updateDoc,
+  deleteDoc,
   query,
   orderBy,
 } from 'firebase/firestore';
@@ -119,6 +120,17 @@ export async function updateOrderStatusInCloud(orderId: string, status: string):
   }
 }
 
+// Delete order from Cloud Firestore
+export async function deleteOrderFromCloud(orderId: string): Promise<void> {
+  const path = `orders/${orderId}`;
+  try {
+    const orderDocRef = doc(db, 'orders', orderId);
+    await deleteDoc(orderDocRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 // Save Custom Tailoring Request to Cloud Firestore
 export async function saveCustomRequestToCloud(req: CustomRequest): Promise<void> {
   const path = `custom_requests/${req.id}`;
@@ -189,5 +201,37 @@ export async function fetchCustomersFromCloud(): Promise<Customer[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
     return [];
+  }
+}
+
+// Fetch Admin Password from Cloud Firestore
+export async function fetchAdminPasswordFromCloud(): Promise<string | null> {
+  try {
+    const docRef = doc(db, 'settings', 'admin_config');
+    const snap = await getDoc(docRef);
+    if (snap.exists() && snap.data().passcode) {
+      return String(snap.data().passcode);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// Save Admin Password to Cloud Firestore
+export async function saveAdminPasswordToCloud(newPasscode: string): Promise<void> {
+  const path = 'settings/admin_config';
+  try {
+    const docRef = doc(db, 'settings', 'admin_config');
+    await setDoc(
+      docRef,
+      {
+        passcode: newPasscode,
+        updated_at: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

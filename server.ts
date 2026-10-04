@@ -6,6 +6,7 @@ import {
   getAllOrders,
   getOrderByNumber,
   updateOrderStatus,
+  deleteOrder,
   createCustomRequest,
   getAllCustomRequests,
   updateCustomRequestStatus,
@@ -90,6 +91,15 @@ async function startServer() {
       const { status } = req.body;
       if (!status) return res.status(400).json({ error: 'Status is required' });
       updateOrderStatus(req.params.id, status);
+      return res.json({ success: true });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/orders/:id', (req, res) => {
+    try {
+      deleteOrder(req.params.id);
       return res.json({ success: true });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });
