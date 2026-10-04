@@ -54,39 +54,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Desktop Left Nav */}
-          <nav className="hidden items-center gap-5 text-[0.82rem] font-medium tracking-wide lg:flex">
+          <nav className="hidden items-center gap-7 text-sm font-medium tracking-wide lg:flex">
             <button
               onClick={() => handleNav('/collections/frocks')}
               className={`hover:text-[#8b3e67] transition-colors ${
-                currentPath.startsWith('/collections/frocks') && !currentPath.includes('category=') ? 'text-[#8b3e67] font-semibold' : 'text-[#2a1722]'
+                currentPath.startsWith('/collections/frocks') ? 'text-[#8b3e67] font-semibold' : 'text-[#2a1722]'
               }`}
             >
-              Shop All
-            </button>
-            <button
-              onClick={() => handleNav('/collections/frocks?category=Skirts')}
-              className="hover:text-[#8b3e67] transition-colors text-[#2a1722] flex items-center gap-1.5"
-            >
-              <span>Skirts</span>
-              <span className="text-[0.65rem] bg-[#8b3e67] text-white px-1.5 py-0.5 rounded-full font-bold">Rs 1,500</span>
-            </button>
-            <button
-              onClick={() => handleNav('/collections/frocks?category=Frocks')}
-              className="hover:text-[#8b3e67] transition-colors text-[#2a1722]"
-            >
-              Frocks
-            </button>
-            <button
-              onClick={() => handleNav('/collections/frocks?category=Skirt+Corset+3+Piece')}
-              className="hover:text-[#8b3e67] transition-colors text-[#2a1722]"
-            >
-              Corset 3-Piece
-            </button>
-            <button
-              onClick={() => handleNav('/collections/frocks?category=Eastern+Dresses')}
-              className="hover:text-[#8b3e67] transition-colors text-[#2a1722]"
-            >
-              Eastern
+              Frock Atelier
             </button>
             <button
               onClick={() => handleNav('/design-your-own')}
