@@ -1,41 +1,57 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Poppins", sans-serif;
+  --font-serif: "Montserrat", sans-serif;
+}
+
 :root {
-  --background: #fcfaf7;
-  --foreground: #2a1722;
-  --card: #ffffff;
-  --card-foreground: #2a1722;
-  --popover: #fcfaf7;
-  --popover-foreground: #2a1722;
-  --primary: #3f1731;
+  --background: #683854;
+  --foreground: #ffffff;
+  --card: #562c44;
+  --card-foreground: #ffffff;
+  --popover: #562c44;
+  --popover-foreground: #ffffff;
+  --primary: #472137;
   --primary-foreground: #ffffff;
-  --secondary: #eadde2;
-  --secondary-foreground: #3f1731;
-  --muted: #f2ecea;
-  --muted-foreground: #78636e;
-  --accent: #8b3e67;
+  --secondary: #7a4564;
+  --secondary-foreground: #ffffff;
+  --muted: #5b2f49;
+  --muted-foreground: #ffffff;
+  --accent: #7e4867;
   --accent-foreground: #ffffff;
   --destructive: #b42318;
-  --border: #dfd2d8;
-  --input: #dfd2d8;
-  --ring: #8b3e67;
+  --border: rgba(255, 255, 255, 0.22);
+  --input: rgba(255, 255, 255, 0.25);
+  --ring: rgba(255, 255, 255, 0.45);
   --radius: 0.5rem;
 }
 
 html {
   scroll-behavior: smooth;
+  background: #683854;
+  color: #ffffff;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-.font-serif {
-  font-family: Georgia, "Times New Roman", Cambria, serif;
+h1, h2, h3, h4, h5, h6, .font-serif {
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+input, select, textarea {
+  color: #ffffff;
+}
+
+option {
+  background-color: #4d253d;
+  color: #ffffff;
 }
 
 button, a {
@@ -43,8 +59,8 @@ button, a {
 }
 
 ::selection {
-  color: #ffffff;
-  background: #8b3e67;
+  color: #683854;
+  background: #ffffff;
 }
 
 @keyframes eloria-marquee {

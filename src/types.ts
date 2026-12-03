@@ -3,10 +3,25 @@ export interface Product {
   name: string;
   category: string;
   price: number;
+  originalPrice?: number;
+  onSale?: boolean;
+  outOfStock?: boolean;
   badge?: string;
   image: string;
   description: string;
   customisable?: boolean;
+  isCustomAdded?: boolean;
+}
+
+export interface CustomerAccount {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CartItem {
@@ -31,6 +46,7 @@ export interface Customer {
 export interface Order {
   id: string;
   order_number: string;
+  user_id?: string;
   customer_id: string;
   customer_name: string;
   customer_phone: string;

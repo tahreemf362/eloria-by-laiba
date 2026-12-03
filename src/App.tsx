@@ -11,8 +11,11 @@ import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { SearchModal } from './components/SearchModal';
 import { AdminModal } from './components/AdminModal';
+import { AccountModal } from './components/AccountModal';
 import { AdminPage } from './pages/AdminPage';
-import { Product, CartItem } from './types';
+import { Product, CartItem, CustomerAccount } from './types';
+import { syncCatalogFromCloud } from './services/orderService';
+import { subscribeToAuth, ensureCustomerAccountProfile } from './services/authService';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(
@@ -31,11 +34,47 @@ export default function App() {
     }
   });
 
+  const [customerAccount, setCustomerAccount] = useState<CustomerAccount | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+
+  // Sync dynamic product catalog from Cloud Firestore on mount
+  useEffect(() => {
+    syncCatalogFromCloud().catch(() => {});
+  }, []);
+
+  // Subscribe to Firebase Auth for customer accounts
+  useEffect(() => {
+    const unsubscribe = subscribeToAuth(async (user) => {
+      if (user) {
+        try {
+          const profile = await ensureCustomerAccountProfile(user, {
+            name: user.displayName || user.email?.split('@')[0] || 'Customer',
+            email: user.email || '',
+          });
+          setCustomerAccount(profile);
+        } catch {
+          setCustomerAccount({
+            uid: user.uid,
+            name: user.displayName || user.email?.split('@')[0] || 'Customer',
+            email: user.email || '',
+            phone: '',
+            city: 'Bahawalpur',
+            address: '',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        }
+      } else {
+        setCustomerAccount(null);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Sync cart to localStorage
   useEffect(() => {
@@ -65,6 +104,7 @@ export default function App() {
   };
 
   const handleAddToCart = (product: Product, size: string = 'M') => {
+    if (product.outOfStock) return;
     setCart((prev) => {
       const existingIdx = prev.findIndex(
         (item) => item.product.id === product.id && item.size === size
@@ -103,13 +143,16 @@ export default function App() {
   const categoryParam = new URLSearchParams(currentSearch).get('category') || undefined;
 
   return (
-    <div className="min-h-screen bg-[#fcfaf7] text-[#2a1722] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#683854] text-white flex flex-col font-sans">
       <Navbar
         currentPath={currentPath}
+        currentSearch={currentSearch}
         navigate={navigate}
         cartCount={totalCartCount}
         openCart={() => setIsCartOpen(true)}
         openSearch={() => setIsSearchOpen(true)}
+        openAccount={() => setIsAccountOpen(true)}
+        customerAccount={customerAccount}
       />
 
       <main className="flex-1">
@@ -176,12 +219,21 @@ export default function App() {
         onOrderCompleted={() => {
           setCart([]);
         }}
+        customerAccount={customerAccount}
+        onOpenAccount={() => setIsAccountOpen(true)}
       />
 
       <SearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onSelectProduct={(p) => setSelectedProduct(p)}
+      />
+
+      <AccountModal
+        isOpen={isAccountOpen}
+        onClose={() => setIsAccountOpen(false)}
+        customerAccount={customerAccount}
+        onAccountUpdated={(acc) => setCustomerAccount(acc)}
       />
 
       <AdminModal

@@ -7,10 +7,15 @@ import {
   updateDoc,
   deleteDoc,
   query,
-  orderBy,
+  where,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
-import { Order, Customer, CustomRequest } from '../types';
+import { Order, Customer, CustomRequest, Product } from '../types';
+import {
+  CatalogOverride,
+  getCatalogOverrides,
+  setCatalogOverridesCache,
+} from '../data/products';
 
 export enum OperationType {
   CREATE = 'create',
@@ -42,10 +47,16 @@ export async function saveOrderToCloud(order: Order): Promise<void> {
   const path = `orders/${order.id}`;
   try {
     const orderDocRef = doc(db, 'orders', order.id);
-    await setDoc(orderDocRef, {
+    const payload: Record<string, unknown> = {
       ...order,
       created_at: order.created_at || new Date().toISOString(),
-    });
+    };
+    if (order.user_id) {
+      payload.user_id = order.user_id;
+    } else {
+      delete payload.user_id;
+    }
+    await setDoc(orderDocRef, payload);
 
     // Also update/create customer document in Cloud Firestore
     const custId = order.customer_id || 'cust_' + order.customer_phone.replace(/\D/g, '');
@@ -83,6 +94,7 @@ export async function fetchOrdersFromCloud(): Promise<Order[]> {
       orders.push({
         id: docSnap.id,
         order_number: data.order_number,
+        user_id: data.user_id || undefined,
         customer_id: data.customer_id,
         customer_name: data.customer_name,
         customer_phone: data.customer_phone,
@@ -100,7 +112,43 @@ export async function fetchOrdersFromCloud(): Promise<Order[]> {
       });
     });
 
-    // Sort newest first
+    orders.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return orders;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+// Fetch orders belonging to a signed-in customer account
+export async function fetchOrdersForUserFromCloud(userId: string): Promise<Order[]> {
+  const path = 'orders';
+  try {
+    const q = query(collection(db, path), where('user_id', '==', userId));
+    const snapshot = await getDocs(q);
+    const orders: Order[] = [];
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      orders.push({
+        id: docSnap.id,
+        order_number: data.order_number,
+        user_id: data.user_id,
+        customer_id: data.customer_id,
+        customer_name: data.customer_name,
+        customer_phone: data.customer_phone,
+        customer_email: data.customer_email || '',
+        city: data.city,
+        address: data.address,
+        payment_method: data.payment_method,
+        notes: data.notes || '',
+        items: data.items || [],
+        subtotal: Number(data.subtotal) || 0,
+        delivery_fee: Number(data.delivery_fee) || 0,
+        total_amount: Number(data.total_amount) || 0,
+        status: data.status || 'Pending',
+        created_at: data.created_at || new Date().toISOString(),
+      });
+    });
     orders.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     return orders;
   } catch (error) {
@@ -201,6 +249,83 @@ export async function fetchCustomersFromCloud(): Promise<Customer[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
     return [];
+  }
+}
+
+// Sync Dynamic Product Catalog Overrides from Cloud Firestore
+export async function syncCatalogFromCloud(): Promise<void> {
+  const path = 'products';
+  try {
+    const snapshot = await getDocs(collection(db, path));
+    if (snapshot.empty) return;
+    const merged: Record<number, CatalogOverride> = { ...getCatalogOverrides() };
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data() as CatalogOverride;
+      const numericId = Number(data.id ?? docSnap.id);
+      if (!isNaN(numericId)) {
+        merged[numericId] = { ...data, id: numericId };
+      }
+    });
+    setCatalogOverridesCache(merged);
+  } catch (error) {
+    console.warn('Catalog cloud sync notice:', error);
+  }
+}
+
+// Save Dynamic Product Override / New Product to Cloud Firestore
+export async function saveProductCatalogToCloud(product: Product): Promise<void> {
+  const docId = String(product.id);
+  const path = `products/${docId}`;
+  try {
+    const cleanPayload: Record<string, unknown> = {
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      price: Number(product.price) || 0,
+      onSale: Boolean(product.onSale),
+      outOfStock: Boolean(product.outOfStock),
+      image: product.image,
+      description: product.description || '',
+      customisable: product.customisable ?? true,
+      isCustomAdded: Boolean(product.isCustomAdded),
+      deleted: false,
+      updated_at: new Date().toISOString(),
+    };
+    if (product.originalPrice && product.originalPrice > 0) {
+      cleanPayload.originalPrice = Number(product.originalPrice);
+    }
+    if (product.badge !== undefined) {
+      cleanPayload.badge = product.badge;
+    }
+    await setDoc(doc(db, 'products', docId), cleanPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+// Mark Product Deleted or Delete Override in Cloud Firestore
+export async function deleteProductCatalogInCloud(productId: number, isBaseProduct: boolean): Promise<void> {
+  const docId = String(productId);
+  const path = `products/${docId}`;
+  try {
+    if (isBaseProduct) {
+      await setDoc(doc(db, 'products', docId), { id: productId, deleted: true, updated_at: new Date().toISOString() }, { merge: true });
+    } else {
+      await deleteDoc(doc(db, 'products', docId));
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// Reset Product Override in Cloud Firestore
+export async function resetProductCatalogInCloud(productId: number): Promise<void> {
+  const docId = String(productId);
+  const path = `products/${docId}`;
+  try {
+    await deleteDoc(doc(db, 'products', docId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

@@ -1,5 +1,42 @@
 {
   "entities": {
+    "ProductCatalogItem": {
+      "title": "ProductCatalogItem",
+      "description": "Dynamic store article editable from the Admin Panel (name, price, sale, stock, description, image)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 64 },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "onSale": { "type": "boolean" },
+        "outOfStock": { "type": "boolean" },
+        "badge": { "type": "string", "maxLength": 64 },
+        "image": { "type": "string", "maxLength": 900000 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "customisable": { "type": "boolean" },
+        "isCustomAdded": { "type": "boolean" },
+        "deleted": { "type": "boolean" }
+      },
+      "required": ["id", "name", "category", "price"]
+    },
+    "CustomerAccount": {
+      "title": "CustomerAccount",
+      "description": "Registered customer account profile and saved delivery address",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "city": { "type": "string", "maxLength": 64 },
+        "address": { "type": "string", "maxLength": 500 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updated_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "name", "email"]
+    },
     "Order": {
       "title": "Order",
       "description": "Customer purchase order with delivery and items details",
@@ -7,13 +44,14 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "order_number": { "type": "string", "maxLength": 64 },
+        "user_id": { "type": "string", "maxLength": 128 },
         "customer_id": { "type": "string", "maxLength": 128 },
         "customer_name": { "type": "string", "maxLength": 128 },
         "customer_phone": { "type": "string", "maxLength": 32 },
         "customer_email": { "type": "string", "maxLength": 128 },
         "city": { "type": "string", "maxLength": 64 },
         "address": { "type": "string", "maxLength": 500 },
-        "payment_method": { "type": "string", "maxLength": 32 },
+        "payment_method": { "type": "string", "maxLength": 160 },
         "notes": { "type": "string", "maxLength": 1000 },
         "items": { "type": "array" },
         "subtotal": { "type": "number" },
@@ -63,6 +101,14 @@
     }
   },
   "firestore": {
+    "/products/{productId}": {
+      "schema": "ProductCatalogItem",
+      "description": "Dynamic store catalog articles and admin overrides"
+    },
+    "/customer_accounts/{userId}": {
+      "schema": "CustomerAccount",
+      "description": "Registered customer profiles keyed by Firebase Auth UID"
+    },
     "/orders/{orderId}": {
       "schema": "Order",
       "description": "Collection of all placed orders"

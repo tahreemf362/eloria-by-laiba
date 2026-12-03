@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { saveCustomRequestToCloud } from '../services/orderService';
-import { CustomRequest } from '../types';
 
 export const DesignYourOwnPage: React.FC = () => {
   const [form, setForm] = useState({
@@ -89,50 +88,50 @@ export const DesignYourOwnPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#fcfaf7]">
+    <div className="bg-[#683854] text-white">
       {/* Hero */}
-      <section className="mx-auto grid max-w-[1440px] lg:grid-cols-2">
-        <div className="flex flex-col justify-center bg-[#eadde2] px-7 py-14 sm:px-14 lg:px-20">
-          <p className="text-xs uppercase tracking-[.25em] text-[#8b3e67]">
+      <section className="mx-auto grid max-w-[1440px] lg:grid-cols-2 border-b border-white/15">
+        <div className="flex flex-col justify-center bg-[#582d46] px-7 py-14 sm:px-14 lg:px-20">
+          <p className="text-xs uppercase tracking-[.25em] text-white/85 font-medium">
             Made for you
           </p>
-          <h1 className="mt-5 font-serif text-[clamp(3.5rem,7vw,6.8rem)] leading-[.95] text-[#2a1722]">
+          <h1 className="mt-5 font-serif text-[clamp(2.8rem,6.5vw,5.8rem)] font-semibold leading-[1.02] text-white">
             Your dress.
             <br />
-            <em className="font-light text-[#8b3e67]">Your details.</em>
+            <em className="font-light text-white/90">Your details.</em>
           </h1>
-          <p className="mt-7 max-w-lg text-base leading-7 text-[#66515c]">
+          <p className="mt-7 max-w-lg text-base leading-7 text-white/85">
             Tell us how you want it to fit and look. We’ll confirm availability, price and timing with you before stitching.
           </p>
         </div>
 
         <img
-          src="/eloria-hero-v2.png"
-          alt="ELORIA floral frock"
+          src="/frock-garden.jpeg"
+          alt="ELORIA tiered frock"
           className="h-[360px] w-full object-cover lg:h-[580px]"
         />
       </section>
 
       {/* Form Section */}
       <section className="mx-auto max-w-[920px] px-6 py-14 sm:py-20">
-        <p className="text-xs uppercase tracking-[.25em] text-[#8b3e67]">
+        <p className="text-xs uppercase tracking-[.25em] text-white/85 font-medium">
           Custom request
         </p>
-        <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-[#2a1722]">
+        <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-white">
           Tell us what you have in mind
         </h2>
 
         {submittedRequest ? (
-          <div className="mt-8 rounded-lg border border-emerald-200 bg-emerald-50/70 p-6 sm:p-8 text-center">
-            <CheckCircle2 size={36} className="mx-auto text-emerald-700" />
-            <h3 className="mt-3 font-serif text-2xl text-emerald-950">
+          <div className="mt-8 rounded-lg border border-white/25 bg-[#582d46] p-6 sm:p-8 text-center text-white">
+            <CheckCircle2 size={36} className="mx-auto text-white" />
+            <h3 className="mt-3 font-serif text-2xl font-semibold text-white">
               Inquiry Saved &amp; Dispatched!
             </h3>
-            <p className="mt-2 text-sm text-emerald-800">
+            <p className="mt-2 text-sm text-white/90">
               Reference code: <strong>{submittedRequest.requestNumber}</strong>. Your custom specifications have been stored in the studio database.
             </p>
 
-            <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-emerald-700">
+            <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-white/85">
               <ShieldCheck size={14} /> Saved in persistent customer requests DB
             </div>
 
@@ -159,7 +158,7 @@ export const DesignYourOwnPage: React.FC = () => {
                     notes: '',
                   });
                 }}
-                className="inline-flex h-12 items-center border border-[#3f1731]/20 px-5 text-sm font-medium text-[#2a1722] hover:bg-white"
+                className="inline-flex h-12 items-center border border-white/35 bg-[#4a2239] px-5 text-sm font-medium text-white hover:bg-[#38152a]"
               >
                 Submit another request
               </button>
@@ -167,47 +166,47 @@ export const DesignYourOwnPage: React.FC = () => {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-9 grid gap-5 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722]">
+            <label className="grid gap-2 text-sm font-medium text-white">
               Your Name *
               <input
                 required
                 placeholder="e.g. Ayesha Khan"
-                className="h-12 border border-[#3f1731]/20 bg-white px-4 font-normal outline-none focus:border-[#3f1731]"
+                className="h-12 border border-white/25 bg-[#4d253d] px-4 font-normal text-white placeholder:text-white/60 outline-none focus:border-white"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722]">
+            <label className="grid gap-2 text-sm font-medium text-white">
               Mobile / WhatsApp Number *
               <input
                 required
                 type="tel"
                 placeholder="0300 1234567"
-                className="h-12 border border-[#3f1731]/20 bg-white px-4 font-normal outline-none focus:border-[#3f1731]"
+                className="h-12 border border-white/25 bg-[#4d253d] px-4 font-normal text-white placeholder:text-white/60 outline-none focus:border-white"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722]">
+            <label className="grid gap-2 text-sm font-medium text-white">
               Length *
               <input
                 required
                 placeholder="e.g. 42 inches or ankle length"
-                className="h-12 border border-[#3f1731]/20 bg-white px-4 font-normal outline-none focus:border-[#3f1731]"
+                className="h-12 border border-white/25 bg-[#4d253d] px-4 font-normal text-white placeholder:text-white/60 outline-none focus:border-white"
                 value={form.length}
                 onChange={(e) => setForm({ ...form, length: e.target.value })}
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722]">
+            <label className="grid gap-2 text-sm font-medium text-white">
               Sleeves *
               <select
                 required
                 value={form.sleeves}
                 onChange={(e) => setForm({ ...form, sleeves: e.target.value })}
-                className="h-12 border border-[#3f1731]/20 bg-white px-4 font-normal outline-none focus:border-[#3f1731]"
+                className="h-12 border border-white/25 bg-[#4d253d] px-4 font-normal text-white outline-none focus:border-white"
               >
                 <option value="" disabled>Choose sleeves</option>
                 <option>Short</option>
@@ -218,13 +217,13 @@ export const DesignYourOwnPage: React.FC = () => {
               </select>
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722]">
+            <label className="grid gap-2 text-sm font-medium text-white">
               Size *
               <select
                 required
                 value={form.size}
                 onChange={(e) => setForm({ ...form, size: e.target.value })}
-                className="h-12 border border-[#3f1731]/20 bg-white px-4 font-normal outline-none focus:border-[#3f1731]"
+                className="h-12 border border-white/25 bg-[#4d253d] px-4 font-normal text-white outline-none focus:border-white"
               >
                 <option value="" disabled>Choose a size</option>
                 <option>XS</option>
@@ -236,22 +235,22 @@ export const DesignYourOwnPage: React.FC = () => {
               </select>
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722]">
+            <label className="grid gap-2 text-sm font-medium text-white">
               Colour *
               <input
                 required
                 placeholder="e.g. berry pink"
-                className="h-12 border border-[#3f1731]/20 bg-white px-4 font-normal outline-none focus:border-[#3f1731]"
+                className="h-12 border border-white/25 bg-[#4d253d] px-4 font-normal text-white placeholder:text-white/60 outline-none focus:border-white"
                 value={form.colour}
                 onChange={(e) => setForm({ ...form, colour: e.target.value })}
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-[#2a1722] sm:col-span-2">
+            <label className="grid gap-2 text-sm font-medium text-white sm:col-span-2">
               Notes (optional)
               <textarea
                 placeholder="Measurements, fabric or any other detail"
-                className="min-h-28 border border-[#3f1731]/20 bg-white p-4 font-normal outline-none focus:border-[#3f1731]"
+                className="min-h-28 border border-white/25 bg-[#4d253d] p-4 font-normal text-white placeholder:text-white/60 outline-none focus:border-white"
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
@@ -260,7 +259,7 @@ export const DesignYourOwnPage: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex min-h-12 w-fit items-center gap-3 bg-[#3f1731] px-6 text-sm font-medium text-white transition hover:bg-[#2d1025] sm:col-span-2 disabled:opacity-50"
+              className="inline-flex min-h-12 w-fit items-center gap-3 bg-[#451d35] border border-white/30 px-6 text-sm font-medium text-white transition hover:bg-[#38152a] sm:col-span-2 disabled:opacity-50"
             >
               {isSubmitting ? 'Recording request...' : 'Send request on WhatsApp'}
               <ArrowRight size={18} />
